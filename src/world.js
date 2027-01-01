@@ -87,7 +87,7 @@ function furniture(b, kind, w, h, glass) {
     case "quran": b.box(0.7, 1.1, 0.06, 0, 0, -0.95, WOOD2); b.box(0.7, 1.1, 0.06, 0, 0, 0.95, WOOD2); b.box(0.08, 1.1, 1.9, 0.33, 0, 0, WOOD2); for (let i = 0; i < 3; i++) { b.box(0.66, 0.04, 1.86, 0, 0.1 + i * 0.36, 0, WOOD); for (let j = 0; j < 9; j++) b.box(0.36, 0.25 - (j % 3) * 0.02, 0.13, 0, 0.14 + i * 0.36, -0.78 + j * 0.19, ["#166534", "#7c2d12", "#1e3a8a", "#065f46"][(i + j) % 4], { r: 0.012 }); } break;
     case "mimbar": b.box(0.78, 0.14, 0.7, 0, 0, 0, "#8b5a34"); b.box(0.62, 0.75, 0.44, 0, 0.14, -0.1, "#a07a54"); b.box(0.68, 0.05, 0.5, 0, 0.88, -0.08, "#d5b084", { rot: [0.25, 0, 0] }); b.sph(0.2, 0, 0.5, 0.13, "#e8c766", { s: [1, 1.2, 0.12] }); b.box(0.3, 0.04, 0.2, 0, 0.95, -0.05, "#f8fafc", { rot: [0.25, 0, 0] }); break;
     case "stove": counter(1.9, 0.9, "#e7e5e4", "#e0913c"); for (const x of [-0.45, 0.45]) { b.box(0.6, 0.36, 0.02, x, 0.1, 0.4, "#b45309"); b.cyl(0.22, 0.22, 0.03, x, 0.6, 0, "#27272a"); } b.cyl(0.24, 0.21, 0.24, -0.45, 0.63, 0, "#94a3b8", { m: "metal" }); b.cyl(0.25, 0.25, 0.03, -0.45, 0.87, 0, "#64748b", { m: "metal" }); b.sph(0.035, -0.45, 0.92, 0, "#1f2937"); b.cyl(0.22, 0.16, 0.07, 0.45, 0.63, 0, "#1f2937"); b.box(0.06, 0.03, 0.3, 0.45, 0.66, 0.34, "#1f2937"); break;
-    case "dining": for (const x of [-0.8, 0.8]) for (const z of [-0.3, 0.3]) b.box(0.08, 0.5, 0.08, x, 0, z, "#6b4222"); b.box(1.9, 0.08, 0.9, 0, 0.48, 0, "#fca5a5"); for (let i = -4; i <= 4; i++) b.box(0.08, 0.006, 0.9, i * 0.2, 0.559, 0, "#fff", { r: 0 }); b.cyl(0.19, 0.13, 0.04, -0.5, 0.565, -0.18, "#ffffff", { m: "gloss" }); b.sph(0.13, -0.5, 0.6, -0.18, "#fffbeb", { s: [1, 0.5, 1] }); b.sph(0.05, -0.42, 0.65, -0.14, "#b45309"); b.cyl(0.05, 0.045, 0.13, -0.1, 0.565, -0.2, "#bfdbfe", { m: "gloss" }); b.add(BREAD[2], "#d68a32", 0.5, 0.57, 0.1); b.cyl(0.2, 0.2, 0.06, -0.5, 0.3, -1, "#f59e0b"); for (let i = 0; i < 3; i++) b.cyl(0.025, 0.025, 0.3, -0.5 + Math.cos(i * 2.1) * 0.13, 0, -1 + Math.sin(i * 2.1) * 0.13, "#8b5a34", { seg: 8 }); break;
+    case "dining": for (const x of [-0.8, 0.8]) for (const z of [-0.3, 0.3]) b.box(0.08, 0.5, 0.08, x, 0, z, "#6b4222"); b.box(1.9, 0.08, 0.9, 0, 0.48, 0, "#fca5a5"); for (let i = -4; i <= 4; i++) b.box(0.08, 0.006, 0.9, i * 0.2, 0.559, 0, "#fff", { r: 0 }); for (const x of [-0.5, 0.5]) for (const s of [-1, 1]) { const z = s * 0.24; b.cyl(0.17, 0.12, 0.04, x, 0.565, z, "#ffffff", { m: "gloss" }); b.sph(0.115, x, 0.6, z, "#fffbeb", { s: [1, 0.5, 1] }); b.sph(0.045, x + 0.07, 0.64, z, "#b45309"); b.cyl(0.045, 0.04, 0.12, x + 0.3, 0.565, z, "#bfdbfe", { m: "gloss" }); b.cyl(0.2, 0.2, 0.06, x, 0.3, s, s < 0 ? "#f59e0b" : "#fb7185"); for (let i = 0; i < 3; i++) b.cyl(0.025, 0.025, 0.3, x + Math.cos(i * 2.1) * 0.13, 0, s + Math.sin(i * 2.1) * 0.13, "#8b5a34", { seg: 8 }); } b.add(BREAD[2], "#d68a32", 0, 0.57, 0); break;
     case "sofa": b.box(2.9, 0.3, 0.86, 0, 0.06, 0, "#14b8a6", { r: 0.08 }); b.box(2.9, 0.62, 0.24, 0, 0.06, 0.36, "#0d9488", { r: 0.1 }); for (const x of [-1.38, 1.38]) b.box(0.24, 0.48, 0.9, x, 0.04, 0, "#0f766e", { r: 0.1 }); for (const x of [-0.62, 0.62]) b.box(1.2, 0.1, 0.62, x, 0.34, -0.08, "#2dd4bf", { r: 0.045 }); b.box(0.38, 0.13, 0.46, -1.02, 0.42, -0.06, "#fde68a", { r: 0.06 }); break;
     case "sofa2": { const s = b.ox < 25 ? -1 : 1; b.box(0.84, 0.28, 2.8, 0, 0.05, 0, "#d97706", { r: 0.07 }); b.box(0.24, 0.66, 2.9, s * 0.34, 0.05, 0, "#b45309", { r: 0.1 }); for (const z of [-1.36, 1.36]) b.box(0.84, 0.44, 0.2, 0, 0.05, z, "#b45309", { r: 0.08 }); for (const z of [-0.82, 0, 0.82]) b.box(0.6, 0.1, 0.78, -s * 0.06, 0.31, z, "#fbbf24", { r: 0.045 }); break; }
     case "ltable": b.box(1.8, 0.08, 0.76, 0, 0.3, 0, "#b9813f", { r: 0.03 }); for (const x of [-0.75, 0.75]) b.box(0.1, 0.3, 0.6, x, 0, 0, "#713f12"); b.cyl(0.08, 0.06, 0.16, 0.35, 0.38, 0, "#e2e8f0", { m: "gloss" }); for (let i = 0; i < 6; i++) b.sph(0.07, 0.35 + Math.cos(i) * 0.09, 0.62 + (i % 2) * 0.05, Math.sin(i) * 0.09, i % 2 ? "#f472b6" : "#fda4af"); b.cyl(0.07, 0.05, 0.09, -0.4, 0.38, 0.05, "#fff", { m: "gloss" }); b.box(0.34, 0.02, 0.24, -0.1, 0.38, 0.1, "#60a5fa", { rot: [0, 0.3, 0] }); break;
@@ -119,7 +119,7 @@ function furniture(b, kind, w, h, glass) {
 }
 
 export function buildWorld(scene, cfg) {
-  const { rooms, walk, doors, items } = cfg, PX = 48;
+  const { rooms, walk, doors, items } = cfg, PX = 88;
   const W = { spin: 0, main: new THREE.Group(), donut: new THREE.Group(), locked: new THREE.Group() };
   scene.add(W.main, W.donut, W.locked);
 
@@ -335,7 +335,7 @@ export function updateWorld(W, s, dt, info) {
     R.mix.material.color.set(m.water ? "#f5ead0" : "#fffaf0").lerp(TMP.set("#f3cf92"), d * 0.8);
     R.butter.visible = !!m.butter && d < 0.35 && m.state === "busy"; R.butter.position.set(-0.4 + Math.cos(W.spin * 0.8) * 0.16, 0.5 + W.fill * 0.05, 0.28 + sin(W.spin * 0.8) * 0.14);
     R.mixLamp.set(run ? "#4ade80" : m.state === "dough" ? "#22c55e" : m.state === "busy" ? "#fbbf24" : "#7f1d1d", run ? 1.6 : m.state === "dough" ? 1.2 + sin(T * 6) * 1 : 0.3);
-    if (run && chance(5)) fx.emit(g.position.x - 0.4, 0.85, g.position.z + 0.2, "#fffaf0", { spread: 0.5, v: [0, 0.35, 0], size: 0.03, life: 0.7 }); }
+    if (run && chance(5)) fx.emit(g.position.x - 0.4, 0.85, g.position.z + 0.2, "#fffaf0", { spread: 0.5, v: [0, 0.35, 0], size: 0.03, life: 0.7 }); if (run && chance(3)) fx.emit(g.position.x - 0.4, 0.8, g.position.z + 0.2, "#fff6e0", { spread: 0.7, v: [0, 0.5, 0.1], size: 0.06, grow: 1.5, life: 1.1 }); if (run && prog > 0.3 && chance(6)) fx.emit(g.position.x - 0.4, 0.72, g.position.z + 0.2, "#f3cf92", { spread: 0.3, v: [0, 1.3, 0], jv: 1.4, g: 6, size: 0.022, life: 0.5, floor: 0.15 }); }
 
   // timbangan
   { const v = s.scaleRead || 0; W.sc = damp(W.sc || 0, v, 14, dt); R.scale.set(W.sc.toFixed(2), "#4ade80"); R.scaleLoad.visible = v > 0.01; R.scaleLoad.scale.setScalar(0.45 + Math.min(0.75, W.sc * 0.2)); R.scaleLoad.scale.y *= 0.65; }
@@ -385,8 +385,9 @@ export function updateWorld(W, s, dt, info) {
 
   // musik
   R.cones.forEach((c, i) => c.scale.setScalar(info.music ? 1 + Math.abs(sin(T * 7.5 + i)) * 0.13 : 1));
-  if (info.music && chance(3)) fx.emit(7.95, 1.1, 19.2, ["#f472b6", "#60a5fa", "#fbbf24"][Math.floor(Math.random() * 3)], { spread: 0.3, v: [0.5, 0.7, 0], size: 0.06, life: 1.3 });
+  if (info.music && chance(3)) fx.emit(7.95, 1.1, 19.2, ["#f472b6", "#60a5fa", "#fbbf24"][Math.floor(Math.random() * 3)], { k: "note", spread: 0.3, v: [0.45, 0.8, 0], sway: 0.9, size: 0.13, life: 1.9 });
 
+  ambience(W, s, dt, info, T, chance);
   // donat
   if (open) { const p = s.donutPhase, dw = has((w) => w.id === 8), k = dw ? clamp(dw.t / (dw.cur?.dur || 1)) : 0; W.dm = damp(W.dm || 0, p === "mix" ? 1 : 0, 3, dt); R.dhook.rotation.y += dt * 11 * W.dm; R.dmix.visible = W.dm > 0.02; R.dmix.scale.set(W.dm, W.dm * 0.45 * (1 + sin(T * 9) * 0.08), W.dm);
     R.dshape.update(dt, p === "shape" ? Math.ceil(k * 8) : 0); R.dfry.update(dt, p === "fry" ? (i) => 1 + sin(T * 6 + i) * 0.06 : 0); R.dfry.mesh.position.y = sin(T * 5) * 0.012; if (p === "fry" && chance(22)) fx.emit(18, 0.66, 30, Math.random() < 0.5 ? "#fff3c4" : "#ffffff", { spread: 1, v: [0, 0.55, 0], size: 0.045, life: 0.7 });
@@ -399,5 +400,32 @@ export function updateWorld(W, s, dt, info) {
     const mv = g.visible && Math.abs(dz) > 0.001; g.children[0].position.y = mv ? sin(T * 26) * 0.012 : 0; g.rotation.x = damp(g.rotation.x, clamp(-dz * 0.12, -0.02, 0.02), 8, dt);
     for (const l of W.tail) l.set(inn && sin(T * 12) > 0 ? "#fef08a" : "#ef4444", inn ? (sin(T * 12) > 0 ? 2.5 : 0.3) : mv ? 0.5 : 1.4);
     if (out && mv && chance(18)) fx.emit(1.4, 0.3, z - 0.1, "#d1d5db", { spread: 0.1, v: [0, 0.3, -0.8], size: 0.09, grow: 1.4, life: 0.9 }); }
+}
+// Partikel suasana & kejadian penting.
+const PARTY = ["#f472b6", "#fbbf24", "#60a5fa", "#4ade80", "#c084fc"];
+function ambience(W, s, dt, info, T, chance) {
+  const fx = info.fx, L = W.last || {}, rnd = Math.random, h = info.clock / 60, O = s.oven, M = s.mixer;
+  // percikan api & udara panas oven
+  if (O.state === "baking") { if (chance(16)) fx.emit(12.5, 0.55, 13.05, rnd() < 0.5 ? "#fb923c" : "#fde047", { spread: 1.7, v: [0, 0.8, 0.25], jv: 0.5, size: 0.038, life: 0.9 }); }
+  // kejadian
+  if (W.last) {
+    if (O.state === "done" && L.oven !== "done") { fx.burst(12.5, 1.5, 12.9, ["#fde047", "#fff7c2", "#fb923c"], 18, { k: "star", size: 0.1 }); for (let i = 0; i < 14; i++) fx.emit(12.5, 1, 13, "#ffffff", { spread: 1.8, v: [0, 0.9, 0.2], size: 0.1, grow: 1.6, life: 1.5 }); }
+    if (M.state === "dough" && L.mix !== "dough") fx.burst(14.6, 1.1, 5.3, ["#fde047", "#ffffff", "#fbcfe8"], 14, { k: "star", size: 0.09 });
+    if (M.running && !L.run) for (let i = 0; i < 16; i++) fx.emit(14.6, 0.8, 5.3, "#fffaf0", { spread: 0.7, v: [0, 0.6, 0.1], jv: 0.7, size: 0.08, grow: 1.2, life: 1 });
+    if (s.proof.state === "ready" && L.proof !== "ready") fx.burst(17.5, 1.6, 9.8, ["#bbf7d0", "#ffffff", "#fde047"], 14, { k: "star", size: 0.09 });
+    if (s.display > L.display) fx.burst(25.5, 1.2, 18.7, ["#fde047", "#ffffff"], 14, { k: "star", size: 0.08, speed: 1.8 });
+    if (s.donut > L.donut) fx.burst(25, 1.1, 29.7, PARTY, 18, { k: "star", size: 0.08, speed: 1.8 });
+    if (s.truck.phase === "out" && L.truck === "wait") fx.burst(3.2, 1, 16.4, PARTY, 22, { size: 0.045 });
+    if (s.workers.length > L.workers) { const a = s.workers[s.workers.length - 1]; fx.burst(a.px / 40, 1.6, (a.py - 56) / 40, PARTY, 30, { k: "star", size: 0.1 }); }
+    if ((L.oven === "baking" && O.state === "empty")) for (let i = 0; i < 40; i++) fx.emit(12.5, 1, 13, i % 3 ? "#4b5563" : "#1f2937", { spread: 1.6, v: [0, 1.1, 0.2], jv: 0.6, size: 0.14, grow: 1.6, life: 2 });
+  }
+  W.last = { oven: O.state, mix: M.state, run: M.running, proof: s.proof.state, display: s.display, donut: s.donut, truck: s.truck.phase, workers: s.workers.length };
+  // debu truk, aroma roti di etalase, uap bak mandi
+  if (s.truck.phase === "in" && chance(16)) fx.emit(W.truck.position.x, 0.1, W.truck.position.z + 1, "#cbbfae", { spread: 1.9, v: [0, 0.35, 0.5], size: 0.09, grow: 1.4, life: 1 });
+  if (s.display > 0 && chance(1.5)) fx.emit(25.5, 1.05, 18.5, "#fff3dc", { spread: 2.2, v: [0, 0.35, 0], sway: 0.3, size: 0.04, grow: 1, life: 1.4 });
+  if (chance(0.8)) fx.emit(23, 0.6, 1.5, "#ffffff", { spread: 1, v: [0, 0.3, 0], size: 0.045, grow: 1.3, life: 1.5 });
+  // luar ruangan: daun & kelopak siang hari, kunang-kunang malam hari
+  if (h < 18) { if (chance(6)) { const e = [[-2.5, 4], [-3, 14], [32.3, 5], [32.2, 12], [-3, 27], [32.5, 29], [9, -2], [20, -2]][Math.floor(rnd() * 8)]; fx.emit(e[0], 2.4, e[1], ["#a3d977", "#7cc35a", "#f9c6d8", "#fde68a"][Math.floor(rnd() * 4)], { k: "leaf", spread: 1.6, v: [0.25, -0.5, 0.1], sway: 0.9, spin: 2, size: 0.13, life: 4.5 }); } }
+  else if (chance(5)) { const l = rnd() < 0.5; fx.emit(l ? -2.5 : 32.4, 0.9, rnd() * 34, "#fef08a", { spread: 2, v: [0, 0.15, 0], sway: 0.7, size: 0.045, life: 3 }); }
 }
 const TMP = new THREE.Color();

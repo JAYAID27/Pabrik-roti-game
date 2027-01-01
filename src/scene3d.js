@@ -42,6 +42,8 @@ export function ok() {
   return support;
 }
 
+export { sound } from "./sound.js";
+
 export function create(cfg) {
   const { canvas } = cfg, host = canvas.parentElement;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -78,7 +80,7 @@ export function create(cfg) {
     const first = !size[0], re = Math.abs(w / h - size[0] / size[1]) > 0.25; size = [w, h]; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
     if (first) { const s = shot(0); aim({ ...s, d: s.d * (calm ? 1 : 1.5) }, calm ? PITCH : 0.35); fly(s, 1.8); } else if (re && !follow) fly(shot(zoom - 1), 0.6);
   };
-  let ratio = Math.min(2, devicePixelRatio || 1); renderer.setPixelRatio(ratio);
+  const full = Math.min(3, devicePixelRatio || 1), least = Math.min(full, 1.5); let ratio = full, thrift = false; renderer.setPixelRatio(ratio);
   const ro = new ResizeObserver(resize); ro.observe(host);
 
   let downAt = null, moved = false;
@@ -112,7 +114,7 @@ export function create(cfg) {
     const label = w.label || "";
     if (w.sitting && !w.cur?.walk) { x = 22.66; c.sit = true; c.face = Math.PI / 2; c.y = 0.13; }
     if (anim === "toilet") { x = 27.5; z = 1.72; c.face = 0; c.y = 0.07; }
-    if (anim === "eat") { x = 9.5; z = 18.55; c.sit = true; c.face = 0; c.y = 0.06; }
+    if (anim === "eat") { const up = w.py / 40 - 1.4 > 20; z = up ? 20.45 : 18.55; c.sit = true; c.face = up ? Math.PI : 0; c.y = 0.06; }
     if (anim === "sleep") { x = 8.5; z = 21.42; }
     // badan sedikit menyerong supaya gerakan tangan terlihat dari kamera
     if (w.dir === "up" && !/^(walk|idle|pour|operate|oven|lift|pray)/.test(anim)) c.face = Math.PI - (anim === "knead" ? 0.95 : 0.62);
@@ -153,8 +155,9 @@ export function create(cfg) {
   function frame(s, dt, speed, selected) {
     cur = s;
     const now = performance.now(), real = last ? Math.min(0.25, (now - last) / 1000) : 0.016; last = now; dt = Math.min(dt, 0.4); stamp++;
-    // turunkan resolusi bila perangkat kewalahan
-    if (!document.hidden && ++frames > 90) { slow = damp(slow, real, 1.2, real); if (slow > 0.03 && ratio > 1) { ratio = Math.max(1, ratio - 0.35); renderer.setPixelRatio(ratio); frames = 30; slow = 0.016; } }
+    // bila perangkat kewalahan: hemat bayangan dulu, baru resolusi (tidak pernah sampai buram)
+    if (!document.hidden && ++frames > 90) { slow = damp(slow, real, 1.2, real); if (slow > 0.034 && (!thrift || ratio > least)) { if (!thrift) { thrift = true; sun.shadow.autoUpdate = false; } else { ratio = Math.max(least, ratio - 0.35); renderer.setPixelRatio(ratio); } frames = 30; slow = 0.016; } }
+    if (thrift && stamp % 3 === 0) sun.shadow.needsUpdate = true;
     const d = cfg.day();
     if (donut !== !!s.donutOpen) { const c = donut !== null; donut = !!s.donutOpen; if (c && zoom === 1 && !follow) fly(shot(0)); }
 
@@ -169,7 +172,17 @@ export function create(cfg) {
     // jaga jarak supaya karakter tidak saling menembus
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const p = list[i], q = list[j]; if ([p, q].some((o) => ["sleep", "toilet", "pray", "eat"].includes(o.c.anim) || o.c.sit)) continue; const dx = p.c.x - q.c.x, dz = p.c.z - q.c.z, r = Math.hypot(dx, dz); if (r < 0.62) { const push = (0.62 - r) / 2, nx = r > 0.02 ? dx / r : 1, nz = r > 0.02 ? dz / r : 0; p.c.x += nx * push; p.c.z += nz * push; q.c.x -= nx * push; q.c.z -= nz * push; } }
     const fa = (o) => { o.a.update(o.w, dt, o.c); feet.push(o.a.pos); };
-    for (const o of list) { fa(o); if (!o.w.cur?.walk && o.kind === "staff") pourFx(o.a, o.w, dt); else if (o.w.carry === "trayBaked") pourFx(o.a, { ...o.w, anim: "walk" }, dt); }
+    const ch = (r) => Math.random() < r * dt;
+    for (const o of list) { const { a, w, c } = o, X = a.pos.x, Z = a.pos.z;
+      if (c.anim === "walk" && a.speed > 1 && ch(w.carry === "rack" ? 9 : 4)) fx.emit(X, 0.04, Z, "#e8dcc4", { spread: 0.2, v: [0, 0.18, 0], size: 0.04, grow: 1, life: 0.5 });
+      if (w.tired > 75 && o.kind === "staff" && w.anim !== "sleep" && ch(1.3)) fx.emit(X + 0.2, 1.7, Z, "#7cc8ff", { v: [0.4, 0.7, 0], g: 4, size: 0.035, life: 0.6 });
+      if (c.happy && ch(5)) fx.emit(X, 1.85, Z, Math.random() < 0.6 ? "#f43f5e" : "#f9a8d4", { k: "heart", spread: 0.5, v: [0, 0.8, 0], sway: 0.5, size: 0.1, life: 1.2 });
+      if (w.anim === "knead" && ch(9)) fx.emit(X + Math.sin(a.yaw) * 0.5, 0.74, Z + Math.cos(a.yaw) * 0.5, "#fffaf0", { spread: 0.45, v: [0, 0.5, 0], jv: 0.7, g: 1.2, size: 0.035, life: 0.7 });
+      if (w.anim === "pack" && ch(4)) fx.emit(X, 0.9, Z + 0.5, "#fde68a", { k: "star", spread: 0.8, v: [0, 0.6, 0], size: 0.06, life: 0.8 });
+      if (w.label === "Poles loyang" && ch(5)) fx.emit(X + Math.sin(a.yaw) * 0.5, 0.8, Z + Math.cos(a.yaw) * 0.5, "#fffbe0", { k: "star", spread: 0.4, v: [0, 0.35, 0], size: 0.06, life: 0.6 });
+      if (w.anim === "eat" && ch(4)) fx.emit(X, 0.85, Z + (c.face ? -0.45 : 0.45), "#ffffff", { spread: 0.2, v: [0, 0.4, 0], size: 0.035, grow: 1.2, life: 0.9 });
+      if (w.label === "Bersih-bersih" && ch(10)) fx.emit(X + Math.sin(a.yaw) * 0.4, 0.06, Z + Math.cos(a.yaw) * 0.4, "#d9cbb0", { spread: 0.4, v: [0, 0.3, 0], size: 0.05, grow: 1, life: 0.7 });
+      fa(o); if (!o.w.cur?.walk && o.kind === "staff") pourFx(o.a, o.w, dt); else if (o.w.carry === "trayBaked") pourFx(o.a, { ...o.w, anim: "walk" }, dt); }
 
     // sopir truk & sales
     if (s.truck.phase === "wait" || (s.truck.phase === "out" && s.truck.t > 2.9)) {
@@ -184,7 +197,7 @@ export function create(cfg) {
 
     light(d.clock);
     updateWorld(world, s, dt, { fx, workers, feet, clock: d.clock, orders: d.orders, music: cfg.music.on });
-    fx.update(dt);
+    fx.update(dt, cam);
 
     // kamera
     const sel = list.find((o) => o.kind === "staff" && o.w.id === selected);
@@ -194,6 +207,7 @@ export function create(cfg) {
     if (size[0]) ctl.maxDistance = shot(cam.aspect < 0.95 ? 2 : 0).d * 1.6;
     ctl.target.x = clamp(ctl.target.x, 0, 30); ctl.target.z = clamp(ctl.target.z, 0, donut ? 36 : 31); ctl.target.y = 0; ctl.update();
     ring.visible = !!sel; if (sel) { ring.position.set(sel.a.pos.x, 0.05, sel.a.pos.z); ring.scale.setScalar(1 + Math.sin(now / 160) * 0.07); }
+    { const r = cam.position.distanceTo(ctl.target); scene.fog.near = r + 45; scene.fog.far = r + 130; }
     renderer.render(scene, cam);
 
     // label
@@ -219,6 +233,8 @@ export function create(cfg) {
       for (const [k, a] of actors) { if (k[0] !== "w") continue; const [sx, sy] = project(a.pos.x, a.y + 0.75, a.pos.z), [, hy] = project(a.pos.x, a.y + 1.6, a.pos.z), q = Math.hypot(sx - x, sy - y); if (q < Math.max(24, Math.abs(sy - hy) * 1.15) && q < bd) { bd = q; best = Number(k.slice(1)); } }
       return best;
     },
+    // titik dengar & lebar pandangan, dipakai mesin suara
+    listener: () => ({ x: ctl.target.x, z: ctl.target.z, span: cam.position.distanceTo(ctl.target) * 0.536 * Math.min(1.4, cam.aspect) }),
     setZoom(level) { const first = zoom === level; zoom = level; if (!first && size[0]) { follow = null; fly(shot(level - 1)); } },
     dispose() { ro.disconnect(); canvas.removeEventListener("pointerdown", pd); canvas.removeEventListener("pointermove", mv); removeEventListener("pointerup", pu); canvas.removeEventListener("wheel", wh); ctl.dispose(); layer.remove(); renderer.dispose(); },
     debug: { state: () => cur, scene, cam, ctl, renderer, actors, aim: (x, z, dist, pitch = PITCH) => { goal = follow = null; aim({ t: [x, 0, z], d: dist }, pitch); } },

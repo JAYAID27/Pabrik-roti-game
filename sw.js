@@ -1,4 +1,4 @@
-const C="roti-v14",F=["./","index.html","scene3d.js","manifest.webmanifest","icon-192.png","icon-512.png"];
+const C="roti-v15",F=["./","index.html","scene3d.js","manifest.webmanifest","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x.startsWith("roti-")).map(x=>caches.delete(x)))))});
 self.addEventListener("fetch",e=>{if(e.request.method!=="GET"||!e.request.url.startsWith(self.registration.scope))return;

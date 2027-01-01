@@ -1,7 +1,7 @@
 // Karakter chibi: kerangka prosedural dengan IK dua tulang untuk lengan & kaki.
 // Setiap gerakan hanya menentukan target pose; peredaman membuat semua perpindahan halus.
 import * as THREE from "three";
-import { Builder, MAT, make, clamp, lerp, smooth, damp, dampAngle, BREAD, BUN, BOX, BAG } from "./kit.js";
+import { Builder, MAT, make, clamp, lerp, smooth, damp, dampAngle, BREAD, BUN, BOX, BAG, drape } from "./kit.js";
 
 const SKIN = "#ffd3ae", DARK = "#3b2116";
 const STAFF = [
@@ -122,15 +122,17 @@ export class Actor {
 
     this.head.add(make((b) => {
       b.sph(0.27, 0, 0, 0, SKIN, { seg: 28, seg2: 20 });
-      b.sph(0.285, 0, 0.04, -0.035, st.hair, { seg: 28, seg2: 20 });
-      for (const s of [-1, 1]) {
-        b.sph(0.05, s * 0.268, -0.03, 0.02, SKIN, { s: [0.6, 1, 0.8] });
-        b.sph(0.042, s * 0.165, -0.085, 0.2, "#ff9f9f", { s: [1, 0.62, 0.35], rot: [0, s * 0.65, 0] });
-      }
-      if (st.style === 1) for (const s of [-1, 1]) { b.sph(0.1, s * 0.27, -0.03, -0.09, st.hair); b.sph(0.035, s * 0.235, 0.04, -0.075, "#f43f5e"); }
-      if (st.style === 2) b.box(0.48, 0.4, 0.2, 0, -0.32, -0.12, st.hair, { r: 0.09 });
+      for (const s of [-1, 1]) b.sph(0.042, s * 0.165, -0.085, 0.2, "#ff9f9f", { s: [1, 0.62, 0.35], rot: [0, s * 0.65, 0] });
       if (st.beard) b.sph(0.14, 0, -0.17, 0.11, st.hair, { s: [1.15, 0.7, 1] });
     }));
+    // rambut & telinga terpisah supaya bisa disembunyikan total di balik mukena
+    this.hair = make((b) => {
+      b.sph(0.285, 0, 0.04, -0.035, st.hair, { seg: 28, seg2: 20 });
+      for (const s of [-1, 1]) b.sph(0.05, s * 0.268, -0.03, 0.02, SKIN, { s: [0.6, 1, 0.8] });
+      if (st.style === 1) for (const s of [-1, 1]) { b.sph(0.1, s * 0.27, -0.03, -0.09, st.hair); b.sph(0.035, s * 0.235, 0.04, -0.075, "#f43f5e"); }
+      if (st.style === 2) b.box(0.48, 0.4, 0.2, 0, -0.32, -0.12, st.hair, { r: 0.09 });
+    });
+    this.head.add(this.hair);
     this.eyes = make((b) => { for (const s of [-1, 1]) { b.sph(0.036, s * 0.095, -0.015, 0.25, DARK, { s: [1, 1.42, 0.5], m: "gloss" }); b.sph(0.012, s * 0.095 + 0.012, 0.012, 0.268, "#ffffff"); } });
     this.shut = make((b) => { for (const s of [-1, 1]) b.tor(0.034, 0.009, s * 0.095, -0.005, 0.25, DARK, { arc: Math.PI, rot: [0, 0, Math.PI] }); });
     this.mouth = make((b) => b.sph(0.03, 0, 0, 0, "#9f1239", { s: [1, 0.55, 0.4] }));
@@ -168,21 +170,27 @@ export class Actor {
   }
   // Busana sholat: baju koko & peci, atau mukena.
   buildWorship() {
-    const white = "#f8fafc";
+    const white = "#fbfaf6", lace = "#e9b8c6", F = this.female;
     this.koko = make((b) => {
-      if (this.female) {
-        b.cyl(0.13, 0.27, 0.42, 0, -0.1, 0, white, { seg: 24 }); b.sph(0.14, 0, 0.3, 0, white);
+      if (F) {
+        // atasan mukena: jatuh lebar dari leher sampai bawah pinggul, tepi berenda
+        b.add(drape([[0.43, 0.1, 0], [0.38, 0.17, 0], [0.3, 0.235, 0.003], [0.16, 0.285, 0.009], [0.0, 0.325, 0.016], [-0.12, 0.35, 0.022], [-0.125, 0.3, 0.015], [-0.1, 0.02, 0]]), white);
+        b.add(drape([[-0.085, 0.346, 0.021], [-0.1, 0.354, 0.022], [-0.125, 0.358, 0.023]]), lace); b.add(drape([[-0.055, 0.342, 0.019], [-0.065, 0.346, 0.02]]), lace);
       } else { b.cap(0.16, 0.16, 0, 0.14, 0, "#9ad3b4", { s: [1.06, 1.05, 0.92] }); b.box(0.03, 0.2, 0.02, 0, 0.1, 0.143, "#f5d78a", { r: 0.008 }); }
     });
     this.torso.add(this.koko);
     this.veil = make((b) => {
-      if (this.female) { b.sph(0.315, 0, 0.005, -0.055, white, { seg: 28, seg2: 20 }); b.cyl(0.285, 0.33, 0.32, 0, -0.47, -0.05, white, { seg: 28 }); b.cyl(0.14, 0.285, 0.03, 0, -0.16, -0.05, white, { seg: 28 }); }
-      else b.cyl(0.235, 0.25, 0.14, 0, 0.13, -0.035, "#1c1917", { seg: 28 });
+      if (F) {
+        // kerudung: menutup kepala, hanya wajah yang terbuka
+        b.sph(0.318, 0, 0.012, -0.066, white, { seg: 36, seg2: 26 });
+        b.tor(0.196, 0.017, 0, 0.0, 0.186, white, { s: [1, 1.03, 0.9] }); b.tor(0.18, 0.007, 0, 0.0, 0.2, lace, { s: [1, 1.03, 0.9] });
+        b.add(drape([[0.02, 0.3, 0], [-0.12, 0.305, 0], [-0.22, 0.285, 0.004], [-0.32, 0.3, 0.009], [-0.4, 0.315, 0.013]], 9, 0.84), white, 0, 0, -0.055, {});
+      } else b.cyl(0.225, 0.262, 0.23, 0, 0.12, -0.035, "#1c1917", { seg: 28 });
     });
     this.head.add(this.veil);
-    this.skirt = make((b) => b.cyl(0.19, 0.25, 0.3, 0, 0, 0, this.female ? white : "#3f6b57", { seg: 24 }));
+    this.skirt = make((b) => { if (F) { b.add(drape([[0.34, 0.2, 0], [0.22, 0.25, 0.008], [0.08, 0.28, 0.018], [0, 0.295, 0.024]], 13, 0.92), white); b.add(drape([[0.035, 0.291, 0.021], [0.02, 0.297, 0.023], [0.004, 0.3, 0.024]], 13, 0.92), lace); } else b.cyl(0.19, 0.25, 0.3, 0, 0, 0, "#3f6b57", { seg: 24 }); });
     this.root.add(this.skirt);
-    this.sleeves = [this.armL, this.armR].map((l) => { const m = make((b) => b.cap(0.066, ARM - 0.03, 0, -ARM / 2, 0, this.female ? white : "#9ad3b4")); l.upper.add(m); return m; });
+    this.sleeves = [this.armL, this.armR].flatMap((l) => { const c = F ? white : "#9ad3b4", up = make((b) => b.cap(0.066, ARM - 0.03, 0, -ARM / 2, 0, c)), lo = make((b) => { b.cyl(0.066, F ? 0.083 : 0.07, 0.15, 0, -0.145, 0, c); if (F) b.cyl(0.085, 0.086, 0.014, 0, -0.147, 0, lace); }); l.upper.add(up); l.lower.add(lo); return [up, lo]; });
   }
   hold(name) {
     if (this.prop === name) return;
@@ -243,10 +251,10 @@ export class Actor {
       else if (w.carry == null && w.bubbleT > 2 && ctx.customer) { p.ry = 0.86 + s(T * 9) * 0.03; p.rx = 0.3 + s(T * 9) * 0.05; p.rz = 0.08; }
     } else if (a === "pray") {
       const u = t / 1.5, i = Math.floor(u) % 4; prop = null; p.np = 0.22;
-      if (i === 0) { p.lx = 0.05; p.rx = -0.03; p.ly = 0.5; p.ry = 0.52; p.lz = 0.17; p.rz = 0.19; }
+      if (i === 0) { const f = this.female ? 0.11 : 0; p.lx = 0.05; p.rx = -0.03; p.ly = 0.5 + f * 0.5; p.ry = 0.52 + f * 0.5; p.lz = 0.17 + f; p.rz = 0.19 + f; }
       else if (i === 1) { p.lean = 1.35; p.hz = -0.09; p.ly = p.ry = 0.2; p.lx = -0.1; p.rx = 0.1; p.lz = p.rz = 0.05; p.np = -0.15; }
       else if (i === 2) { p.hy = 0.2; p.hz = -0.16; p.lean = 1.72; p.np = -0.1; both(0.05, 0.28, 0.2); p.alz = p.arz = -0.27; p.aly = p.ary = 0.02; }
-      else { p.hy = 0.15; p.hz = -0.05; p.lean = 0.02; p.alz = p.arz = -0.13; both(0.2, 0.15, 0.1); p.np = 0.3; }
+      else { p.hy = 0.15; p.hz = -0.05; p.lean = 0.02; p.alz = p.arz = -0.13; both(this.female ? 0.25 : 0.2, this.female ? 0.29 : 0.15, 0.1); p.np = 0.3; }
     } else if (label === "Bersih-bersih" && a === "scoop") {
       prop = "broom"; const k = s(T * 4.2); p.lean = 0.16; p.twist = k * 0.35; p.ny = -k * 0.15;
       p.lx = k * 0.12 - 0.04; p.rx = k * 0.12 + 0.05; p.ly = 0.66; p.ry = 0.5; p.lz = 0.25; p.rz = 0.3; p.tilt = 0.25; still = true;
@@ -386,7 +394,7 @@ export class Actor {
     if (this.koko) {
       const on = !!w.islami || a === "pray";
       this.koko.visible = this.veil.visible = this.skirt.visible = on; for (const m of this.sleeves) m.visible = on;
-      this.work.visible = !on; this.hat.visible = !on && !["wudhu", "wash", "toilet", "sleep"].includes(a);
+      this.hair.visible = !(on && this.female); this.work.visible = !on; this.hat.visible = !on && !["wudhu", "wash", "toilet", "sleep"].includes(a);
       if (on) { const h = clamp(q.hy / 0.31, 0.35, 1); this.skirt.position.set(q.hx, 0.03, q.hz * 0.6); this.skirt.scale.set(1 + (1 - h) * 0.35, h, 1 + (1 - h) * 0.7); }
     }
     if (a === "sleep") {

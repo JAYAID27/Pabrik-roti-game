@@ -96,42 +96,61 @@ export function screen(w, h) {
   return m;
 }
 
-// Partikel bergaya kartun: gumpalan kecil yang membesar lalu mengecil.
+// Partikel bergaya kartun. Bentuk: gumpalan, bintang, hati, nada, daun.
+const flat = (draw, depth = 0.25) => { const s = new THREE.Shape(); draw(s); const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -depth / 2); return g; };
+const SHAPES = {
+  puff: () => new THREE.IcosahedronGeometry(1, 1),
+  star: () => flat((s) => { for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.42 : 1, a = (i * Math.PI) / 5; s[i ? "lineTo" : "moveTo"](Math.sin(a) * r, Math.cos(a) * r); } }),
+  heart: () => flat((s) => { s.moveTo(0, -1); s.bezierCurveTo(-1.5, 0.1, -0.9, 1.1, 0, 0.4); s.bezierCurveTo(0.9, 1.1, 1.5, 0.1, 0, -1); }),
+  note: () => flat((s) => { s.moveTo(0.1, -0.6); s.lineTo(0.1, 1); s.lineTo(0.8, 0.7); s.lineTo(0.8, 0.35); s.lineTo(0.28, 0.55); s.lineTo(0.28, -0.65); s.absellipse(-0.1, -0.68, 0.4, 0.3, 0, -Math.PI * 1.9, true); }),
+  leaf: () => flat((s) => { s.moveTo(0, -1); s.quadraticCurveTo(0.8, 0, 0, 1); s.quadraticCurveTo(-0.8, 0, 0, -1); }, 0.08),
+};
 export class Particles {
-  constructor(scene, max = 320) {
-    this.max = max; this.list = [];
-    const geo = new THREE.IcosahedronGeometry(1, 1);
-    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 1, emissive: "#ffffff", emissiveIntensity: 0.12 }), max);
-    this.mesh.frustumCulled = false; this.mesh.count = 0;
-    this.mesh.setColorAt(0, C.set("#fff"));
-    scene.add(this.mesh);
+  constructor(scene) {
+    this.sets = {};
+    for (const [k, fn] of Object.entries(SHAPES)) {
+      const max = k === "puff" ? 700 : 120;
+      const mesh = new THREE.InstancedMesh(fn(), new THREE.MeshStandardMaterial({ roughness: 1, emissive: "#ffffff", emissiveIntensity: 0.12 }), max);
+      mesh.frustumCulled = false; mesh.count = 0; mesh.setColorAt(0, C.set("#fff")); scene.add(mesh);
+      this.sets[k] = { mesh, max, list: [] };
+    }
   }
   emit(x, y, z, color, o = {}) {
-    if (this.list.length >= this.max) return;
+    const set = this.sets[o.k || "puff"]; if (set.list.length >= set.max) return;
     const j = o.spread ?? 0.1, v = o.v || [0, 0.5, 0], jv = o.jv ?? 0.25, r = () => Math.random() - 0.5;
-    this.list.push({
+    set.list.push({
       x: x + r() * j, y: y + r() * j * 0.5, z: z + r() * j,
       vx: v[0] + r() * jv, vy: v[1] + r() * jv, vz: v[2] + r() * jv,
-      g: o.g || 0, life: 0, max: (o.life || 0.9) * (0.7 + Math.random() * 0.6),
+      g: o.g || 0, life: 0, max: (o.life || 0.9) * (0.7 + Math.random() * 0.6), sway: o.sway || 0, ph: Math.random() * 6, spin: (o.spin || 0) * r() * 2, rot: r() * (o.spin ? 6 : 0.5),
       size: (o.size || 0.04) * (0.7 + Math.random() * 0.6), grow: o.grow || 0, floor: o.floor ?? 0.02, color,
     });
   }
-  update(dt) {
-    let n = 0;
-    Q.identity();
-    this.list = this.list.filter((p) => (p.life += dt) < p.max);
-    for (const p of this.list) {
-      p.vy -= p.g * dt;
-      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      if (p.y < p.floor) { p.y = p.floor; p.vx *= 0.8; p.vz *= 0.8; p.vy = 0; }
-      const k = p.life / p.max, s = p.size * (1 + p.grow * k) * smooth(k * 8) * (1 - smooth((k - 0.45) / 0.55));
-      this.mesh.setMatrixAt(n, M.compose(P.set(p.x, p.y, p.z), Q, S.setScalar(Math.max(0.0001, s))));
-      this.mesh.setColorAt(n++, C.set(p.color));
+  // ledakan kecil ke segala arah
+  burst(x, y, z, colors, n, o = {}) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = (o.speed || 1.4) * (0.5 + Math.random() * 0.7); this.emit(x, y, z, colors[i % colors.length], { g: 4, life: 1, size: 0.07, spin: 4, ...o, v: [Math.cos(a) * s, (o.up ?? 2.2) * (0.6 + Math.random() * 0.6), Math.sin(a) * s] }); } }
+  update(dt, cam) {
+    for (const [k, set] of Object.entries(this.sets)) {
+      const { mesh } = set; let n = 0; if (!set.list.length && !mesh.count) continue;
+      set.list = set.list.filter((p) => (p.life += dt) < p.max);
+      for (const p of set.list) {
+        p.vy -= p.g * dt; const sw = p.sway ? Math.sin(p.life * 3 + p.ph) * p.sway * dt : 0;
+        p.x += p.vx * dt + sw; p.y += p.vy * dt; p.z += p.vz * dt + sw * 0.5;
+        if (p.y < p.floor) { p.y = p.floor; p.vx *= 0.8; p.vz *= 0.8; p.vy = 0; }
+        const u = p.life / p.max, s = p.size * (1 + p.grow * u) * smooth(u * 8) * (1 - smooth((u - 0.45) / 0.55));
+        if (k === "puff") Q.identity(); else Q.copy(cam.quaternion).multiply(QZ.setFromAxisAngle(AZ, p.rot + p.spin * p.life));
+        mesh.setMatrixAt(n, M.compose(P.set(p.x, p.y, p.z), Q, S.setScalar(Math.max(0.0001, s)))); mesh.setColorAt(n++, C.set(p.color));
+      }
+      mesh.count = n; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
     }
-    this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.mesh.instanceColor.needsUpdate = true;
   }
+}
+const QZ = new THREE.Quaternion(), AZ = new THREE.Vector3(0, 0, 1);
+
+// Kain berlipit: rings = [y, jari-jari, kedalaman lipatan].
+export function drape(rings, folds = 11, flatZ = 0.88) {
+  const seg = 66, pos = [], idx = [], R = rings.length;
+  for (const [y, r, f] of rings) for (let i = 0; i <= seg; i++) { const a = (i / seg) * Math.PI * 2, q = r + Math.sin(a * folds) * f; pos.push(Math.sin(a) * q, y + Math.cos(a * folds) * f * 0.25, Math.cos(a) * q * flatZ); }
+  for (let j = 0; j < R - 1; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + seg + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
 // Kumpulan objek seragam; set(i, skala) dengan animasi muncul yang memantul.
