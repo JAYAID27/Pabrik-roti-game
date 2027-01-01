@@ -1,0 +1,198 @@
+// Alat bantu: pembuat geometri (digabung jadi sedikit draw call), material, partikel.
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
+export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const smooth = (t) => ((t = clamp(t)), t * t * (3 - 2 * t));
+// Peredaman yang tidak bergantung pada frame rate.
+export const damp = (a, b, rate, dt) => lerp(a, b, 1 - Math.exp(-rate * dt));
+export const dampAngle = (a, b, rate, dt) => {
+  const d = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  return a + d * (1 - Math.exp(-rate * dt));
+};
+
+const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
+export const MAT = {
+  matte: std({ roughness: 0.82, metalness: 0 }),
+  gloss: std({ roughness: 0.28, metalness: 0.05 }),
+  metal: std({ roughness: 0.34, metalness: 0.55 }),
+  glass: new THREE.MeshStandardMaterial({
+    color: "#cfefff", transparent: true, opacity: 0.26, roughness: 0.08,
+    metalness: 0.1, depthWrite: false,
+  }),
+};
+
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), EU = new THREE.Euler(),
+  P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
+
+// Mengumpulkan bentuk berwarna lalu menggabungkannya per material.
+export class Builder {
+  constructor() { this.parts = {}; this.ox = 0; this.oz = 0; }
+  at(x, z) { this.ox = x; this.oz = z; return this; }
+  add(geo, color, x = 0, y = 0, z = 0, o = {}) {
+    let g = geo.index ? geo.toNonIndexed() : geo.clone();
+    for (const k of Object.keys(g.attributes))
+      if (k !== "position" && k !== "normal") g.deleteAttribute(k);
+    const s = o.s || [1, 1, 1];
+    M.compose(P.set(x + this.ox, y, z + this.oz), Q.setFromEuler(EU.set(...(o.rot || [0, 0, 0]))), S.set(...s));
+    g.applyMatrix4(M);
+    C.set(color);
+    const n = g.attributes.position.count, a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { a[i * 3] = C.r; a[i * 3 + 1] = C.g; a[i * 3 + 2] = C.b; }
+    g.setAttribute("color", new THREE.BufferAttribute(a, 3));
+    (this.parts[o.m || "matte"] ||= []).push(g);
+    return this;
+  }
+  // y selalu sisi bawah untuk kotak & silinder
+  box(w, h, d, x, y, z, color, o = {}) {
+    const r = Math.min(o.r ?? 0.035, w / 2.01, h / 2.01, d / 2.01);
+    return this.add(r > 0.004 ? new RoundedBoxGeometry(w, h, d, 2, r) : new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, o);
+  }
+  cyl(rt, rb, h, x, y, z, color, o = {}) {
+    return this.add(new THREE.CylinderGeometry(rt, rb, h, o.seg || 20), color, x, y + h / 2, z, o);
+  }
+  sph(r, x, y, z, color, o = {}) { return this.add(new THREE.SphereGeometry(r, o.seg || 18, o.seg2 || 12), color, x, y, z, o); }
+  cap(r, l, x, y, z, color, o = {}) { return this.add(new THREE.CapsuleGeometry(r, l, 5, 12), color, x, y, z, o); }
+  tor(r, t, x, y, z, color, o = {}) { return this.add(new THREE.TorusGeometry(r, t, 8, 24, o.arc || Math.PI * 2), color, x, y, z, o); }
+  geometry() { return mergeGeometries(Object.values(this.parts).flat()); }
+  build(shadow = true) {
+    const g = new THREE.Group();
+    for (const [m, list] of Object.entries(this.parts)) {
+      const mesh = new THREE.Mesh(mergeGeometries(list), MAT[m]);
+      mesh.castShadow = shadow; mesh.receiveShadow = true;
+      g.add(mesh);
+    }
+    return g;
+  }
+}
+export const make = (fn) => { const b = new Builder(); fn(b); return b.build(); };
+export const geom = (fn) => { const b = new Builder(); fn(b); return b.geometry(); };
+
+export function canvasTexture(w, h, draw) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  t.redraw = (d) => { d(g, w, h); t.needsUpdate = true; };
+  return t;
+}
+export function plane(w, h, tex, o = {}) {
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: !!o.transparent, toneMapped: false }));
+}
+// Layar digital kecil (timbangan, oven); hanya digambar ulang jika teks berubah.
+export function screen(w, h) {
+  const tex = canvasTexture(128, 48, () => {}), m = plane(w, h, tex);
+  let last;
+  m.set = (text, color) => {
+    if (last === text + color) return;
+    last = text + color;
+    tex.redraw((g) => {
+      g.fillStyle = "#0b1220"; g.fillRect(0, 0, 128, 48);
+      g.fillStyle = color; g.font = "bold 34px monospace"; g.textAlign = "center"; g.fillText(text, 64, 36);
+    });
+  };
+  return m;
+}
+
+// Partikel bergaya kartun: gumpalan kecil yang membesar lalu mengecil.
+export class Particles {
+  constructor(scene, max = 320) {
+    this.max = max; this.list = [];
+    const geo = new THREE.IcosahedronGeometry(1, 1);
+    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 1, emissive: "#ffffff", emissiveIntensity: 0.12 }), max);
+    this.mesh.frustumCulled = false; this.mesh.count = 0;
+    this.mesh.setColorAt(0, C.set("#fff"));
+    scene.add(this.mesh);
+  }
+  emit(x, y, z, color, o = {}) {
+    if (this.list.length >= this.max) return;
+    const j = o.spread ?? 0.1, v = o.v || [0, 0.5, 0], jv = o.jv ?? 0.25, r = () => Math.random() - 0.5;
+    this.list.push({
+      x: x + r() * j, y: y + r() * j * 0.5, z: z + r() * j,
+      vx: v[0] + r() * jv, vy: v[1] + r() * jv, vz: v[2] + r() * jv,
+      g: o.g || 0, life: 0, max: (o.life || 0.9) * (0.7 + Math.random() * 0.6),
+      size: (o.size || 0.04) * (0.7 + Math.random() * 0.6), grow: o.grow || 0, floor: o.floor ?? 0.02, color,
+    });
+  }
+  update(dt) {
+    let n = 0;
+    Q.identity();
+    this.list = this.list.filter((p) => (p.life += dt) < p.max);
+    for (const p of this.list) {
+      p.vy -= p.g * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.y < p.floor) { p.y = p.floor; p.vx *= 0.8; p.vz *= 0.8; p.vy = 0; }
+      const k = p.life / p.max, s = p.size * (1 + p.grow * k) * smooth(k * 8) * (1 - smooth((k - 0.45) / 0.55));
+      this.mesh.setMatrixAt(n, M.compose(P.set(p.x, p.y, p.z), Q, S.setScalar(Math.max(0.0001, s))));
+      this.mesh.setColorAt(n++, C.set(p.color));
+    }
+    this.mesh.count = n;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.instanceColor.needsUpdate = true;
+  }
+}
+
+// Kumpulan objek seragam; set(i, skala) dengan animasi muncul yang memantul.
+export class Pool {
+  constructor(geo, mat, spots, parent) {
+    this.mesh = new THREE.InstancedMesh(geo, mat, spots.length);
+    this.mesh.castShadow = this.mesh.receiveShadow = true;
+    this.mesh.frustumCulled = false;
+    this.spots = spots; this.cur = spots.map(() => 0); this.vel = spots.map(() => 0);
+    this.first = true;
+    parent.add(this.mesh);
+  }
+  update(dt, target) {
+    let any = false;
+    Q.identity();
+    dt = Math.min(dt, 0.05);
+    for (let i = 0; i < this.spots.length; i++) {
+      const t = typeof target === "function" ? target(i) : i < target ? 1 : 0;
+      if (this.first) this.cur[i] = t;
+      if (t === 0 && this.cur[i] < 0.02) { this.cur[i] = 0; this.vel[i] = 0; }
+      else {
+        this.vel[i] += ((t - this.cur[i]) * 190 - this.vel[i] * 17) * dt;
+        this.cur[i] = Math.max(0, this.cur[i] + this.vel[i] * dt);
+      }
+      const p = this.spots[i], s = this.cur[i];
+      if (s > 0) any = true;
+      if (p[3]) Q.setFromAxisAngle(P.set(0, 1, 0), p[3]); else Q.identity();
+      this.mesh.setMatrixAt(i, M.compose(P.set(p[0], p[1], p[2]), Q, S.setScalar(Math.max(s, 0.0001))));
+    }
+    this.first = false;
+    this.mesh.visible = any;
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// Roti & donat
+const crust = "#7a4515";
+export const BREAD = [
+  geom((b) => { b.sph(0.1, 0, 0.05, 0, "#a5632f", { s: [1.25, 0.72, 0.85] }); for (const x of [-0.06, 0, 0.06]) b.box(0.018, 0.02, 0.12, x, 0.108, 0, "#3f1f0c", { rot: [0, 0.5, 0], r: 0.008 }); }),
+  geom((b) => { b.box(0.2, 0.11, 0.17, 0, 0, 0, "#e9a93a", { r: 0.045 }); for (const a of [0.7, -0.7]) b.box(0.15, 0.015, 0.022, 0, 0.105, 0, "#fff07a", { rot: [0, a, 0], r: 0.006 }); }),
+  geom((b) => { b.sph(0.1, 0, 0.05, 0, "#d68a32", { s: [1, 0.75, 1] }); b.tor(0.055, 0.014, 0, 0.11, 0, "#fff1c9", { rot: [Math.PI / 2, 0, 0] }); b.sph(0.022, 0, 0.125, 0, "#fff1c9"); }),
+  geom((b) => { b.box(0.21, 0.13, 0.13, 0, 0, 0, "#c9843a", { r: 0.03 }); for (const x of [-0.065, 0, 0.065]) b.sph(0.05, x, 0.125, 0, "#dd9a48", { s: [0.9, 0.65, 1.25] }); }),
+  geom((b) => { b.sph(0.1, 0, 0.05, 0, "#e0a14a", { s: [1.3, 0.72, 0.8] }); b.sph(0.06, 0, 0.1, 0, "#fde047", { s: [1.3, 0.5, 0.7] }); }),
+  geom((b) => { b.sph(0.1, 0, 0.045, 0, "#d68a32", { s: [1.35, 0.68, 0.8] }); b.cap(0.032, 0.19, 0, 0.1, 0, "#c8321f", { rot: [0, 0, Math.PI / 2] }); b.box(0.16, 0.01, 0.014, 0, 0.13, 0, "#facc15", { r: 0.004 }); }),
+];
+export const BUN = geom((b) => b.sph(0.075, 0, 0.035, 0, "#fbe6bd", { s: [1, 0.72, 1], seg: 12, seg2: 8 }));
+export const DONUTS = ["#5b2f14", "#f472b6", "#fde047", "#86efac"].map((c) =>
+  geom((b) => { b.tor(0.06, 0.038, 0, 0.038, 0, "#d68a32", { rot: [Math.PI / 2, 0, 0] }); b.tor(0.06, 0.034, 0, 0.052, 0, c, { rot: [Math.PI / 2, 0, 0], s: [1, 1, 0.9] }); }));
+export const BOX = geom((b) => { b.box(0.3, 0.2, 0.24, 0, 0, 0, "#d6a15f", { r: 0.015 }); b.box(0.055, 0.204, 0.244, 0, 0, 0, "#f5deb3", { r: 0.01 }); b.box(0.09, 0.07, 0.01, 0.09, 0.07, 0.121, "#fff7ed", { r: 0.003 }); });
+export const BAG = geom((b) => { b.box(0.17, 0.19, 0.12, 0, 0, 0, "#eaf5ff", { r: 0.05 }); b.cyl(0.06, 0.03, 0.05, 0, 0.18, 0, "#eaf5ff", { seg: 10 }); b.box(0.1, 0.07, 0.01, 0, 0.06, 0.058, "#3b82f6", { r: 0.004 }); });
+export const SACK = geom((b) => {
+  b.box(0.52, 0.2, 0.36, 0, 0, 0, "#f3dfb6", { r: 0.09 }); b.box(0.06, 0.16, 0.3, -0.25, 0.02, 0, "#e3c48c", { r: 0.03 }); b.box(0.06, 0.16, 0.3, 0.25, 0.02, 0, "#e3c48c", { r: 0.03 });
+  b.box(0.26, 0.012, 0.2, 0, 0.194, 0, "#c96f2e", { r: 0.005 }); b.box(0.19, 0.012, 0.13, 0, 0.199, 0, "#fff3d6", { r: 0.005 });
+});
+// Bahan gudang, urutan sama dengan rak di game.
+export const GOODS = {
+  flour: SACK,
+  butter: geom((b) => { b.box(0.42, 0.2, 0.34, 0, 0, 0, "#facc15", { r: 0.02 }); b.box(0.424, 0.07, 0.344, 0, 0.065, 0, "#fff7cc", { r: 0.02 }); }),
+  gula: geom((b) => { b.box(0.42, 0.2, 0.34, 0, 0, 0, "#f8fafc", { r: 0.08 }); b.box(0.24, 0.012, 0.18, 0, 0.194, 0, "#ec4899", { r: 0.005 }); }),
+  susu: geom((b) => { for (const x of [-0.11, 0.11]) for (const z of [-0.09, 0.09]) { b.cyl(0.085, 0.085, 0.19, x, 0, z, "#60a5fa", { seg: 14 }); b.cyl(0.088, 0.088, 0.06, x, 0.06, z, "#fff", { seg: 14 }); } }),
+  ragi: geom((b) => { b.box(0.4, 0.2, 0.32, 0, 0, 0, "#dc2626", { r: 0.02 }); b.box(0.2, 0.012, 0.16, 0, 0.194, 0, "#fde68a", { r: 0.005 }); }),
+  choco: geom((b) => { b.box(0.42, 0.2, 0.34, 0, 0, 0, "#5b2f14", { r: 0.02 }); b.box(0.424, 0.05, 0.344, 0, 0.075, 0, "#eab308", { r: 0.015 }); }),
+};
+export { crust };

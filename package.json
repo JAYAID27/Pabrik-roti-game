@@ -1,0 +1,12 @@
+{
+  "name": "pabrik-roti-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/scene3d.js --bundle --minify --format=iife --global-name=Pabrik3D --target=es2020 --charset=utf8 --legal-comments=eof --outfile=scene3d.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "^0.180.0"
+  }
+}
