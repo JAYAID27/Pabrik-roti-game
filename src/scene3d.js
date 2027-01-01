@@ -11,7 +11,7 @@ const CSS = `
 .p3-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;font:800 12px/1.15 ui-rounded,'Trebuchet MS',sans-serif;color:#431407}
 .p3-tag{position:absolute;left:0;top:0;will-change:transform;display:flex;flex-direction:column;align-items:center;gap:3px}
 .p3-tag>*{transform:translateY(-100%)}
-.p3-bub{position:relative;background:#fff;border:2px solid #78350f;border-radius:13px;padding:4px 9px;white-space:nowrap;transform-origin:50% 100%;animation:p3pop .32s cubic-bezier(.3,1.7,.5,1)}
+.p3-bub{position:relative;background:#fff;border:2px solid #78350f;border-radius:13px;padding:4px 9px;width:max-content;max-width:190px;text-align:center;line-height:1.25;transform-origin:50% 100%;animation:p3pop .32s cubic-bezier(.3,1.7,.5,1)}
 .p3-bub:after{content:"";position:absolute;left:50%;bottom:-6px;width:8px;height:8px;background:#fff;border:solid #78350f;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
 .p3-bar{width:38px;height:7px;border-radius:5px;background:#fff;border:1.5px solid #44403c;overflow:hidden}
 .p3-bar i{display:block;height:100%;background:#22c55e;transform-origin:0 50%}
@@ -65,7 +65,7 @@ export function create(cfg) {
   // ---- kamera ----
   const cam = new THREE.PerspectiveCamera(30, 1, 1, 260), ctl = new MapControls(cam, canvas);
   Object.assign(ctl, { enableDamping: true, dampingFactor: 0.09, minDistance: 7, maxPolarAngle: 1.2, minPolarAngle: 0.25, minAzimuthAngle: -0.9, maxAzimuthAngle: 0.9, zoomToCursor: true, screenSpacePanning: false });
-  let goal = null, follow = null, size = [0, 0], donut = null, zoom = 1;
+  let cinema = false, goal = null, follow = null, size = [0, 0], donut = null, zoom = 1;
   const PITCH = 0.74;
   const shot = (level) => {
     const v = Math.tan((cam.fov * Math.PI) / 360), a = cam.aspect, H = donut ? 36 : 30, tall = a < 0.95;
@@ -204,6 +204,7 @@ export function create(cfg) {
     if (selected !== seenSel) { seenSel = selected; follow = sel ? sel.a : null; goal = null; }
     if (follow) { const a = follow, k = 1 - Math.exp(-4 * real), ox = ctl.target.x, oz = ctl.target.z; ctl.target.x = lerp(ox, a.pos.x, k); ctl.target.z = lerp(oz, a.pos.z + 0.3, k); cam.position.x += ctl.target.x - ox; cam.position.z += ctl.target.z - oz; const dist = cam.position.distanceTo(ctl.target); if (dist > 15) cam.position.sub(ctl.target).multiplyScalar(damp(dist, 15, 3, real) / dist).add(ctl.target); if (!actors.has(a.key)) follow = null; }
     else if (goal) { const g = goal; g.k = Math.min(1, g.k + real / g.sec); const e = smooth(g.k), sp = (g.s0 ||= new THREE.Spherical().setFromVector3(g.o0)); ctl.target.lerpVectors(g.t0, pv.set(...g.t), e); cam.position.setFromSphericalCoords(lerp(sp.radius, g.d, e), lerp(sp.phi, g.pitch, e), sp.theta * (1 - e)).add(ctl.target); if (g.k >= 1) goal = null; }
+    if (cinema && size[0]) { const a = calm ? 0.35 : Math.sin(now / 9000) * 0.5, D = shot(cam.aspect < 0.95 ? 2 : 0).d * 0.62; ctl.target.set(15, 0, 12); cam.position.set(15 + Math.sin(a) * D * 0.8, D * 0.6, 12 + Math.cos(a) * D * 0.8); }
     if (size[0]) ctl.maxDistance = shot(cam.aspect < 0.95 ? 2 : 0).d * 1.6;
     ctl.target.x = clamp(ctl.target.x, 0, 30); ctl.target.z = clamp(ctl.target.z, 0, donut ? 36 : 31); ctl.target.y = 0; ctl.update();
     ring.visible = !!sel; if (sel) { ring.position.set(sel.a.pos.x, 0.05, sel.a.pos.z); ring.scale.setScalar(1 + Math.sin(now / 160) * 0.07); }
@@ -235,6 +236,7 @@ export function create(cfg) {
     },
     // titik dengar & lebar pandangan, dipakai mesin suara
     listener: () => ({ x: ctl.target.x, z: ctl.target.z, span: cam.position.distanceTo(ctl.target) * 0.536 * Math.min(1.4, cam.aspect) }),
+    setCinema(on) { if (cinema && !on) { zoom = 1; fly(shot(0), 1.6); } cinema = on; layer.style.visibility = on ? "hidden" : ""; },
     setZoom(level) { const first = zoom === level; zoom = level; if (!first && size[0]) { follow = null; fly(shot(level - 1)); } },
     dispose() { ro.disconnect(); canvas.removeEventListener("pointerdown", pd); canvas.removeEventListener("pointermove", mv); removeEventListener("pointerup", pu); canvas.removeEventListener("wheel", wh); ctl.dispose(); layer.remove(); renderer.dispose(); },
     debug: { state: () => cur, scene, cam, ctl, renderer, actors, aim: (x, z, dist, pitch = PITCH) => { goal = follow = null; aim({ t: [x, 0, z], d: dist }, pitch); } },
