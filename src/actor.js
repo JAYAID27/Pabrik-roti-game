@@ -57,6 +57,7 @@ const PROPS = {
   butter: () => make((b) => { b.box(0.22, 0.11, 0.13, 0, -0.05, 0, "#facc15"); b.box(0.09, 0.115, 0.135, -0.07, -0.05, 0, "#fff7cc"); }),
   choco: () => make((b) => { b.box(0.24, 0.06, 0.16, 0, -0.03, 0, "#5b2f14", { m: "gloss" }); for (const x of [-0.07, 0, 0.07]) for (const z of [-0.035, 0.035]) b.box(0.055, 0.02, 0.055, x, 0.025, z, "#74401f", { r: 0.01 }); }),
   dough: () => make((b) => b.sph(0.18, 0, 0, 0, "#fbe6bd", { s: [1, 0.72, 0.9] })),
+  telur: () => make((b) => { b.box(0.24, 0.04, 0.17, 0, -0.04, 0, "#9ca3af", { r: 0.01 }); for (let i = 0; i < 6; i++) b.sph(0.035, -0.075 + (i % 3) * 0.075, 0.02, -0.04 + Math.floor(i / 3) * 0.08, "#e8b98a", { s: [1, 1.3, 1] }); }),
   trayRaw: () => withItems(tray, BUN, 6),
   trayBaked: () => withItems(tray, BREAD[3], 6),
   box: () => { const m = new THREE.Mesh(BOX, MAT.matte); m.castShadow = true; m.position.y = -0.1; return m; },

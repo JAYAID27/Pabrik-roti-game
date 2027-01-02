@@ -188,13 +188,29 @@ export class Pool {
 
 // Roti & donat
 const crust = "#7a4515";
+// 16 jenis roti, urutan sama dengan daftar ROTI di index.html.
+const TOP = "#d9964a", DEEP = "#b8692b", SIDE = "#f0cf96", SEG = { seg: 20, seg2: 11 };
+const kenong = (b, r) => { b.sph(r, 0, r * 0.45, 0, TOP, { s: [1, 0.72, 1], ...SEG }); b.sph(r * 0.3, 0, r * 1.08, 0, DEEP, { s: [1, 0.6, 1], ...SEG }); };
+const sobek = (b, nx, nz, r, c = TOP) => { b.box(nx * r * 1.7, r * 0.7, nz * r * 1.7, 0, 0, 0, SIDE, { r: 0.015 }); for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) b.sph(r, (x - (nx - 1) / 2) * r * 1.65, r * 0.8, (z - (nz - 1) / 2) * r * 1.65, c, { s: [0.95, 0.75, 0.95], seg: 10, seg2: 7 }); };
+const rotiO = (b, r) => { b.sph(r, 0, r * 0.42, 0, "#a8642f", { s: [1, 0.68, 1], ...SEG }); for (const q of [0.22, 0.46, 0.7]) b.tor(r * q, r * 0.05, 0, r * (0.42 + 0.68 * Math.sqrt(1 - q * q)), 0, "#6b3517", { rot: [Math.PI / 2, 0, 0] }); };
+const roll = (b, r, l) => { b.cap(r, l, 0, r, 0, "#d9a05c", { rot: [0, 0, Math.PI / 2], ...SEG }); for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, a = i * 2.4, q = Math.sqrt((i + 1) / 35) * r * 0.9; b.box(r * 0.42, r * 0.13, r * 0.13, s * (l / 2 + Math.sqrt(r * r - q * q)), r + Math.sin(a) * q, Math.cos(a) * q, i % 3 ? "#9a5a26" : "#7a4218", { r: 0.002, rot: [a, i * 0.9, i * 0.5] }); } for (const x of [-0.3, 0, 0.3]) b.tor(r * 1.0, r * 0.035, x * l, r, 0, "#b3742f", { rot: [0, Math.PI / 2, 0] }); };
 export const BREAD = [
-  geom((b) => { b.sph(0.1, 0, 0.05, 0, "#a5632f", { s: [1.25, 0.72, 0.85] }); for (const x of [-0.06, 0, 0.06]) b.box(0.018, 0.02, 0.12, x, 0.108, 0, "#3f1f0c", { rot: [0, 0.5, 0], r: 0.008 }); }),
-  geom((b) => { b.box(0.2, 0.11, 0.17, 0, 0, 0, "#e9a93a", { r: 0.045 }); for (const a of [0.7, -0.7]) b.box(0.15, 0.015, 0.022, 0, 0.105, 0, "#fff07a", { rot: [0, a, 0], r: 0.006 }); }),
-  geom((b) => { b.sph(0.1, 0, 0.05, 0, "#d68a32", { s: [1, 0.75, 1] }); b.tor(0.055, 0.014, 0, 0.11, 0, "#fff1c9", { rot: [Math.PI / 2, 0, 0] }); b.sph(0.022, 0, 0.125, 0, "#fff1c9"); }),
-  geom((b) => { b.box(0.21, 0.13, 0.13, 0, 0, 0, "#c9843a", { r: 0.03 }); for (const x of [-0.065, 0, 0.065]) b.sph(0.05, x, 0.125, 0, "#dd9a48", { s: [0.9, 0.65, 1.25] }); }),
-  geom((b) => { b.sph(0.1, 0, 0.05, 0, "#e0a14a", { s: [1.3, 0.72, 0.8] }); b.sph(0.06, 0, 0.1, 0, "#fde047", { s: [1.3, 0.5, 0.7] }); }),
-  geom((b) => { b.sph(0.1, 0, 0.045, 0, "#d68a32", { s: [1.35, 0.68, 0.8] }); b.cap(0.032, 0.19, 0, 0.1, 0, "#c8321f", { rot: [0, 0, Math.PI / 2] }); b.box(0.16, 0.01, 0.014, 0, 0.13, 0, "#facc15", { r: 0.004 }); }),
+  geom((b) => kenong(b, 0.1)),
+  geom((b) => { b.box(0.19, 0.1, 0.19, 0, 0, 0, SIDE, { r: 0.03 }); b.box(0.185, 0.05, 0.185, 0, 0.07, 0, TOP, { r: 0.024 }); b.sph(0.035, 0, 0.12, 0, DEEP, { s: [1, 0.5, 1], ...SEG }); }),
+  geom((b) => kenong(b, 0.125)),
+  geom((b) => { b.sph(0.1, 0, 0.045, 0, TOP, { s: [1.35, 0.68, 0.8], ...SEG }); b.box(0.2, 0.02, 0.035, 0, 0.1, 0, "#fff7e0", { r: 0.008 }); for (let i = 0; i < 6; i++) b.sph(0.013, -0.085 + i * 0.034, 0.118, (i % 2 ? 1 : -1) * 0.012, ["#ef4444", "#22c55e", "#facc15"][i % 3], { seg: 6, seg2: 5 }); }),
+  geom((b) => sobek(b, 3, 2, 0.05)),
+  geom((b) => sobek(b, 2, 2, 0.062)),
+  geom((b) => sobek(b, 3, 3, 0.055)),
+  geom((b) => { sobek(b, 3, 2, 0.05); for (let x = -1; x <= 1; x++) for (const z of [-0.5, 0.5]) b.sph(0.034, x * 0.0825, 0.066, z * 0.0825, "#4a2410", { s: [1, 0.42, 1], seg: 10, seg2: 6 }); }),
+  geom((b) => { b.box(0.2, 0.08, 0.17, 0, 0, 0, SIDE, { r: 0.03 }); b.box(0.195, 0.045, 0.165, 0, 0.055, 0, "#e0a14a", { r: 0.02 }); for (const o of [-0.055, 0, 0.055]) { b.box(0.185, 0.01, 0.012, 0, 0.097, o, DEEP, { r: 0.004 }); b.box(0.012, 0.01, 0.155, o * 1.15, 0.099, 0, DEEP, { r: 0.004 }); } }),
+  geom((b) => { b.cap(0.055, 0.17, 0, 0.055, 0, TOP, { rot: [0, 0, Math.PI / 2], s: [1, 1, 1] }); for (const x of [-0.075, -0.025, 0.025, 0.075]) b.box(0.014, 0.014, 0.07, x, 0.104, 0, "#fbe3b4", { rot: [0, 0.5, 0], r: 0.005 }); }),
+  geom((b) => rotiO(b, 0.072)),
+  geom((b) => rotiO(b, 0.12)),
+  geom((b) => { for (const [o, c] of [[0, TOP], [Math.PI, "#c47d36"]]) for (let i = 0; i < 9; i++) { const t = i / 8, a = t * Math.PI * 2 + o; b.sph(0.037, -0.11 + t * 0.22, 0.045 + Math.cos(a) * 0.018, Math.sin(a) * 0.035, c, { seg: 8, seg2: 6 }); } b.box(0.2, 0.008, 0.02, 0, 0.096, 0, "#fff7e0", { r: 0.003 }); }),
+  geom((b) => { for (let i = 0; i < 5; i++) for (const s of [-1, 1]) b.sph(0.044, -0.088 + i * 0.044, 0.042 + (i % 2) * 0.008, s * 0.03, i % 2 ? TOP : "#c9843a", { s: [1.25, 0.8, 0.75], rot: [0, s * 0.7, 0], seg: 9, seg2: 6 }); }),
+  geom((b) => roll(b, 0.043, 0.1)),
+  geom((b) => roll(b, 0.06, 0.15)),
 ];
 export const BUN = geom((b) => b.sph(0.075, 0, 0.035, 0, "#fbe6bd", { s: [1, 0.72, 1], seg: 12, seg2: 8 }));
 export const DONUTS = ["#5b2f14", "#f472b6", "#fde047", "#86efac"].map((c) =>
@@ -213,5 +229,7 @@ export const GOODS = {
   susu: geom((b) => { for (const x of [-0.11, 0.11]) for (const z of [-0.09, 0.09]) { b.cyl(0.085, 0.085, 0.19, x, 0, z, "#60a5fa", { seg: 14 }); b.cyl(0.088, 0.088, 0.06, x, 0.06, z, "#fff", { seg: 14 }); } }),
   ragi: geom((b) => { b.box(0.4, 0.2, 0.32, 0, 0, 0, "#dc2626", { r: 0.02 }); b.box(0.2, 0.012, 0.16, 0, 0.194, 0, "#fde68a", { r: 0.005 }); }),
   choco: geom((b) => { b.box(0.42, 0.2, 0.34, 0, 0, 0, "#5b2f14", { r: 0.02 }); b.box(0.424, 0.05, 0.344, 0, 0.075, 0, "#eab308", { r: 0.015 }); }),
+  telur: geom((b) => { b.box(0.42, 0.07, 0.34, 0, 0, 0, "#9ca3af", { r: 0.02 }); for (let i = 0; i < 12; i++) b.sph(0.042, -0.14 + (i % 4) * 0.093, 0.1, -0.1 + Math.floor(i / 4) * 0.1, i % 3 ? "#e8b98a" : "#f3d3ae", { s: [1, 1.3, 1], seg: 8, seg2: 6 }); }),
+  abon: geom((b) => { b.box(0.4, 0.2, 0.32, 0, 0, 0, "#a8622c", { r: 0.06 }); b.box(0.24, 0.012, 0.18, 0, 0.194, 0, "#fde68a", { r: 0.005 }); }),
 };
 export { crust };

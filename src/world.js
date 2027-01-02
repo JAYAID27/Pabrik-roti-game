@@ -273,10 +273,10 @@ function buildMachines(W, items) {
   { const g = grp("display"), sp = Array.from({ length: 24 }, (_, i) => [-1.28 + (i % 12) * 0.233, i < 12 ? 0.455 : 0.73, i < 12 ? 0.14 : -0.18, 0.5]); R.display = BREAD.map((geo) => new Pool(geo, MAT.matte, sp, g)); }
   // Gudang: isi rak mengikuti stok
   R.gud = [];
-  const keys = ["flour", "butter", "gula", "susu", "ragi", "choco"], size = { flour: 25, butter: 5e3, choco: 1e4 };
-  const spots = Object.fromEntries(keys.map((k) => [k, []]));
-  for (const f of items.filter((i) => i.kind === "gshelf")) for (let k = 0; k < f.w * f.h; k++) { const x = f.x + 0.5 + (k % f.w), z = f.y + 0.5 + Math.floor(k / f.w); for (const y of f.w > 3 ? [0.15, 0.71] : [0.12, 0.33]) spots[keys[(k + f.y) % 6]].push([x, y, z]); }
-  for (const k of keys) R.gud.push({ k, size: size[k] || 10, pool: new Pool(GOODS[k], MAT.matte, spots[k].sort((a, b) => a[1] - b[1]), W.main), n: spots[k].length });
+  const keys = ["flour", "butter", "gula", "susu", "ragi", "choco", "telur", "abon"], size = { flour: 25, butter: 5e3, choco: 2e3, telur: 30, abon: 1e3 };
+  const spots = Object.fromEntries(keys.map((k) => [k, []])); let nk = 0;
+  for (const f of items.filter((i) => i.kind === "gshelf")) for (let k = 0; k < f.w * f.h; k++) { const x = f.x + 0.5 + (k % f.w), z = f.y + 0.5 + Math.floor(k / f.w); for (const y of f.w > 3 ? [0.15, 0.71] : [0.12, 0.33]) spots[keys[nk++ % keys.length]].push([x, y, z]); }
+  for (const k of keys) R.gud.push({ k, size: size[k] || 25, pool: new Pool(GOODS[k], MAT.matte, spots[k].sort((a, b) => a[1] - b[1]), W.main), n: spots[k].length });
   // Speaker
   { const g = grp("speaker"); R.cones = [[0.95, 0.15], [0.45, 0.25]].map(([y, r]) => { const c = make((b) => { b.cyl(r, r, 0.04, 0, -0.02, 0, "#9ca3af", { m: "metal", rot: [0, 0, Math.PI / 2] }); b.sph(r * 0.45, 0.02, 0, 0, "#111827", { s: [0.5, 1, 1] }); }); c.position.set(0.36, y, 0.2); g.add(c); return c; }); }
   // Keran
@@ -344,38 +344,38 @@ export function updateWorld(W, s, dt, info) {
   for (const g of R.gud) { const v = s.gud[g.k] || 0; g.pool.update(dt, v > 0 ? Math.min(g.n, Math.ceil((v / g.size) * 2)) : 0); }
 
   // meja baker
-  { const t = s.table, kneader = has((w) => w.anim === "knead" && w.cur?.label?.startsWith("Isi")), on = t.state === "dough" && !(has((w) => w.carry === "trayRaw") && s.rackN >= 5);
+  { const t = s.table, kneader = has((w) => w.anim === "knead" && w.cur?.label?.startsWith("Isi")), on = t.state === "dough" && !(has((w) => w.carry === "trayRaw") && s.rackN >= (t.batch?.loyang || 6) - 1);
     const k = kneader ? clamp(kneader.t / (kneader.cur.dur || 1)) : 0, work = has((w) => w.anim === "knead");
-    const ph = work ? sin(T * 6.2) : 0, remain = on ? 1 - (s.rackN % 6) / 7 : 0;
+    const ph = work ? sin(T * 6.2) : 0, remain = on ? (1 - s.rackN / ((t.batch?.loyang || 6) + 1)) * (0.45 + 0.55 * Math.min(1, (t.batch?.gram || 6e3) / 6e3)) : 0;
     W.dough = damp(W.dough || 0, remain, 6, dt); R.dough.visible = W.dough > 0.03;
     R.dough.scale.set(W.dough * (1.1 + ph * 0.13), W.dough * (0.62 - ph * 0.14), W.dough * (0.95 + ph * 0.2)); R.dough.position.set(1.05, 0.63 + W.dough * 0.08, 0.6 + ph * 0.04);
     // adonan kecil untuk rekan yang membantu di sisi kiri meja
     W.dough2 = damp(W.dough2 || 0, has((w) => w.label === "Bantu bentuk roti" && w.anim === "knead") ? 1 : 0, 8, dt); R.dough2.visible = W.dough2 > 0.03; R.dough2.scale.set(W.dough2 * (1 - ph * 0.12), W.dough2 * (0.55 + ph * 0.12), W.dough2); R.dough2.position.set(0.05, 0.66, 0.6);
     R.trayBuns.update(dt, kneader ? Math.floor(k * 6.6) : 0);
-    const roll = work && (s.tableKind === 3 || s.tableKind === 0); W.pinZ = damp(W.pinZ || 0, roll ? sin(T * 6.2) * 0.14 : 0, 12, dt); R.pin.position.set(roll ? 1.05 : 1.1, roll ? 0.86 : 0.67, roll ? 0.5 + W.pinZ : -0.45); R.pin.rotation.x = W.pinZ * 8;
+    const roll = work && (s.tableKind >= 12 || s.tableKind === 9); W.pinZ = damp(W.pinZ || 0, roll ? sin(T * 6.2) * 0.14 : 0, 12, dt); R.pin.position.set(roll ? 1.05 : 1.1, roll ? 0.86 : 0.67, roll ? 0.5 + W.pinZ : -0.45); R.pin.rotation.x = W.pinZ * 8;
     if (work && chance(7)) fx.emit(R.table.position.x + 1.05, 0.72, R.table.position.z + 0.55, "#fffaf0", { spread: 0.5, v: [0, 0.4, 0], g: 0.6, size: 0.03, life: 0.7 }); }
 
   // rak & proving
   { const pushing = has((w) => w.carry === "rack"); R.lrackBuns.update(dt, (i) => (Math.floor(i / 4) < s.rackN ? 1 : 0)); R.lrack.visible = !(pushing && s.rackN === 0); R.clean.update(dt, s.greased);
     R.dirty.update(dt, Math.min(6, s.trays - s.used - s.greased));
     const p = s.proof, rise = p.state === "proofing" ? 1 - p.timer / 90 : p.state === "ready" ? 1 : 0, size = p.state === "empty" ? 0 : 0.78 + rise * 0.55;
-    R.proof.update(dt, () => size); R.proofGlow.material.emissiveIntensity = damp(R.proofGlow.material.emissiveIntensity, p.state === "empty" ? 0.05 : 0.55, 4, dt);
+    R.proof.update(dt, (i) => ((Math.floor(i / 4) % 6) < (p.batch?.loyang || 6) ? size : 0)); R.proofGlow.material.emissiveIntensity = damp(R.proofGlow.material.emissiveIntensity, p.state === "empty" ? 0.05 : 0.55, 4, dt);
     R.proofLamp.set(p.state === "ready" ? "#22c55e" : p.state === "proofing" ? "#38bdf8" : "#64748b", p.state === "empty" ? 0 : 1 + sin(T * 5) * 0.7); }
 
   // oven
   { const o = s.oven, bake = o.state === "baking", done = o.state === "done", k = bake ? clamp(1 - o.timer / 37.5) : done ? 1 : 0, by = has((w) => w.anim === "oven");
     W.glow = damp(W.glow || 0, bake ? 1 + sin(T * 7) * 0.12 + sin(T * 17) * 0.05 : done ? 0.3 : 0, 4, dt);
     R.ovenGlow.emissiveIntensity = W.glow * 1.5; R.ovenLight.intensity = W.glow * 7; R.bake.emissiveIntensity = W.glow * 0.14; R.bake.color.set("#fbe6bd").lerp(TMP.set("#b8692b"), smooth(k));
-    R.loaves.update(dt, () => (o.state === "empty" ? 0 : 0.85 + k * 0.3));
+    R.loaves.update(dt, (i) => (o.state === "empty" || i >= (o.batch?.loyang || 6) * 2 ? 0 : 0.85 + k * 0.3));
     W.od = damp(W.od || 0, by ? 1 : 0, 6, dt); R.door.rotation.x = W.od * 1.45;
     R.ovenScreen.set(bake ? `0:${String(Math.ceil(o.timer)).padStart(2, "0")}` : done ? "DONE" : "--:--", done ? "#4ade80" : "#fb923c"); R.ovenLamp.set(done ? "#22c55e" : bake ? "#f97316" : "#475569", done ? 1.2 + sin(T * 8) : bake ? 1.5 : 0);
     if (bake && chance(7)) fx.emit(13.35, 2.05, 11.47, "#e5e7eb", { spread: 0.14, v: [0.15, 0.75, 0], size: 0.09, grow: 1.6, life: 1.8 });
     if ((done || W.od > 0.4) && chance(W.od > 0.4 ? 14 : 4)) fx.emit(12.5, 1, 13.1, "#ffffff", { spread: 1.5, v: [0, 0.7, 0.12], size: 0.07, grow: 1.4, life: 1.1 }); }
 
   // packing & etalase
-  { const on = s.pack.state === "bread", by = has((w) => w.anim === "pack"), k = by ? clamp(by.t / (by.cur?.dur || 1)) : 0, kind = s.queue[0] ?? 3; R.packTray.visible = on; R.packBread.forEach((p, i) => p.update(dt, on && i === kind ? Math.ceil(12 * (1 - k)) : 0)); R.packBox.update(dt, on && by ? Math.min(6, s.pack.boxes - 1) : 0); }
-  { const n = Math.min(24, Math.ceil(s.display / 4)), of = (i) => { const x = ((i + 0.5) / n) * s.display; let a = 0; for (let k = 0; k < 6; k++) if (x < (a += s.stock[k])) return k; return 3; }; const kinds = Array.from({ length: n }, (_, i) => of(i)); R.display.forEach((p, k) => p.update(dt, (i) => (kinds[i] === k ? 1 : 0))); }
-  R.orders.update(dt, Math.min(8, info.orders.reduce((n, o) => n + (o.done ? 0 : Math.ceil((o.got || 0) / 10)), 0))); R.premix.update(dt, s.premix); R.near.update(dt, s.near);
+  { const on = s.pack.state === "bread", by = has((w) => w.anim === "pack"), k = by ? clamp(by.t / (by.cur?.dur || 1)) : 0, isi = s.pack.batch?.isi || [], jml = isi.reduce((a, t) => a + t.n, 0), tampil = Math.min(12, jml), jenis = (i) => { let x = ((i + 0.5) / tampil) * jml; for (const t of isi) if ((x -= t.n) < 0) return t.k; return -1; }; R.packTray.visible = on; R.packBread.forEach((p, i) => p.update(dt, (j) => (on && j < tampil * (1 - k) && jenis(j) === i ? 1 : 0))); R.packBox.update(dt, on && by ? Math.min(6, s.pack.boxes - 1) : 0); }
+  { const n = Math.min(24, Math.ceil(s.display / 3)), of = (i) => { const x = ((i + 0.5) / n) * s.display; let a = 0; for (let k = 0; k < s.stock.length; k++) if (x < (a += s.stock[k])) return k; return -1; }; const kinds = Array.from({ length: n }, (_, i) => of(i)); R.display.forEach((p, k) => p.update(dt, (i) => (kinds[i] === k ? 1 : 0))); }
+  R.orders.update(dt, Math.min(8, info.orders.reduce((n, o) => n + (o.done ? 0 : Math.ceil(o.items.reduce((a, x) => a + (x.got || 0), 0) / 10)), 0))); R.premix.update(dt, s.premix); R.near.update(dt, s.near);
 
   // air & kompor
   R.sinkWater.visible = !!has((w) => w.anim === "fillWater"); R.basinWater.visible = !!has((w) => w.anim === "wash");
